@@ -1,0 +1,14 @@
+# Cargo config used by Kellnr's internal docs builder (full image only).
+#
+# The docs builder runs inside the Kellnr container. Resolve all crates.io
+# dependencies through the local Kellnr cache instead of the public registry.
+[source.crates-io]
+replace-with = "kellnr-local"
+
+[source.kellnr-local]
+registry = "sparse+http://127.0.0.1:8000/api/v1/cratesio/"
+
+# Private crates can depend on other private crates. Pulls are anonymous in
+# this setup (`KELLNR_REGISTRY__AUTH_REQUIRED=false`).
+[registries.kellnr]
+index = "sparse+http://127.0.0.1:8000/api/v1/crates/"

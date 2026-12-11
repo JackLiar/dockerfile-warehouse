@@ -1,0 +1,35 @@
+services:
+  kellnr:
+    # 完整版：内置 Rust 工具链，可为私有 crate 自动构建 rustdoc
+    image: ghcr.io/kellnr/kellnr:7.5.0
+    container_name: kellnr
+    environment:
+      # 客户端实际访问的地址和端口，必须与 ports 映射一致
+      KELLNR_ORIGIN__HOSTNAME: ${KELLNR_HOSTNAME:-127.0.0.1}
+      KELLNR_ORIGIN__PORT: ${KELLNR_PORT:-8000}
+      KELLNR_ORIGIN__PROTOCOL: http
+
+      # 仅首次启动生效，之后在 Web UI 中修改
+      KELLNR_SETUP__ADMIN_PWD: ${KELLNR_ADMIN_PWD:-admin}
+      KELLNR_SETUP__ADMIN_TOKEN: ${KELLNR_ADMIN_TOKEN:-}
+
+      # 匿名拉取；publish 仍然需要 token
+      KELLNR_REGISTRY__AUTH_REQUIRED: "false"
+
+      # 代理保持开启，离线时只服务已缓存的 index/crate
+      KELLNR_PROXY__ENABLED: "true"
+      # 0 = 不在后台尝试回源，避免物理隔离环境中的无意义请求
+      KELLNR_PROXY__NUM_THREADS: "0"
+      KELLNR_PROXY__DOWNLOAD_ON_UPDATE: "false"
+      KELLNR_PROXY__USER_AGENT: "${KELLNR_PROXY_USER_AGENT:-kellnr-cache (ops@example.com)}"
+
+      # 自动构建私有 crate 的 rustdoc；
+      # 内部 cargo 使用挂载的 cargo-config.toml 从本机缓存解析依赖。
+      KELLNR_DOCS__ENABLED: "${KELLNR_DOCS_ENABLED:-true}"
+    volumes:
+      - ${DATA_DIR:-./data}:/var/lib/kellnr
+      # 让 docs 构建使用的 cargo 走本机 crates.io 缓存，而不是直连 crates.io
+      - ./cargo-config.toml:/home/kellnr/.cargo/config.toml:ro
+    ports:
+      - "${KELLNR_PORT:-8000}:8000"
+    restart: unless-stopped

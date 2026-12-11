@@ -1,0 +1,30 @@
+services:
+  kellnr-staging:
+    image: ghcr.io/kellnr/kellnr-minimal:7.5.0
+    container_name: kellnr-staging
+    environment:
+      # 中转机上 cargo / 浏览器访问的地址
+      KELLNR_ORIGIN__HOSTNAME: ${STAGING_HOSTNAME:-127.0.0.1}
+      KELLNR_ORIGIN__PORT: ${STAGING_PORT:-18000}
+      KELLNR_ORIGIN__PROTOCOL: http
+
+      # 仅首次启动生效
+      KELLNR_SETUP__ADMIN_PWD: ${STAGING_ADMIN_PWD:-staging-admin}
+      KELLNR_SETUP__ADMIN_TOKEN: ${STAGING_ADMIN_TOKEN:-}
+
+      KELLNR_REGISTRY__AUTH_REQUIRED: "false"
+
+      # 回源 crates.io 并缓存
+      KELLNR_PROXY__ENABLED: "true"
+      # 后台刷新已缓存 crate 的 index（默认就是 10，这里显式写出来）
+      KELLNR_PROXY__NUM_THREADS: "10"
+      # 只缓存实际请求的 crate 文件，不主动下载某个 crate 的所有版本
+      KELLNR_PROXY__DOWNLOAD_ON_UPDATE: "false"
+      KELLNR_PROXY__USER_AGENT: "${STAGING_PROXY_USER_AGENT:-kellnr-staging (ops@example.com)}"
+
+      KELLNR_DOCS__ENABLED: "false"
+    volumes:
+      - ${STAGING_DATA_DIR:-./staging-data}:/var/lib/kellnr
+    ports:
+      - "${STAGING_PORT:-18000}:8000"
+    restart: unless-stopped

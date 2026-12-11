@@ -1,0 +1,6 @@
+/data/
+/staging-data/
+/transfer/
+/.seed-cargo-home/
+/__pycache__/
+/.env
